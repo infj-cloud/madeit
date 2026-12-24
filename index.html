@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MadeIt: know they made it safe, without tracking them</title>
+<meta name="description" content="MadeIt sends your circle a ping when you arrive. No live map, no location history. Free beta for Android.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F6FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F0D17" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Know they made it safe — without tracking them.">
+<meta property="og:description" content="MadeIt sends your circle a ping when you arrive. No live map, no location history.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236D28D9'/%3E%3Cg transform='translate(32 32) scale(2.67) translate(-12 -11.887)' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 5.75C8 5.75 10.25 4.75 12 3.25C13.75 4.75 16 5.75 18.5 5.75V11.25C18.5 15.5 15.75 18.85 12 20.5C8.25 18.85 5.5 15.5 5.5 11.25Z'/%3E%3Cpath d='M8.5 11.25L12 8.5L15.5 11.25'/%3E%3Ccircle cx='12' cy='13.6' r='1.25' fill='%23fff' stroke='none'/%3E%3Cpath d='M10.5 16.5H13.5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* Colours, radii, easing: src/constants/theme.ts. Same names as the app's CSS variables. */
+:root {
+  color-scheme: light dark;
+  --c-background: #F7F6FB; --c-surface: #FFFFFF; --c-surface-muted: #EFEDF6; --c-border: #DDD9EA; --c-border-strong: #8A859E; --c-text: #1B1530; --c-text-muted: #5B5670; --c-primary: #6D28D9; --c-on-primary: #FFFFFF; --c-primary-soft: #EDE7FB; --c-on-primary-soft: #4C1D95; --c-safe: #047857; --c-safe-soft: #DDF3EA;
+  --r-md: 12px; --r-lg: 16px; --r-xl: 24px;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --c-background: #0F0D17; --c-surface: #1A1726; --c-surface-muted: #252136; --c-border: #3A3450; --c-border-strong: #7A7493; --c-text: #F3F1FA; --c-text-muted: #ADA8C2; --c-primary: #A78BFA; --c-on-primary: #1B1036; --c-primary-soft: #2E2350; --c-on-primary-soft: #DDD3FE; --c-safe: #34D399; --c-safe-soft: #10362A; }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--c-background); color: var(--c-text);
+  font: 400 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+h1, h2, h3, p, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -.02em; }
+h2 { font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem); line-height: 1.2; font-weight: 700; }
+h3 { font-size: 1.1875rem; line-height: 1.35; font-weight: 650; letter-spacing: -.01em; }
+p { text-wrap: pretty; }
+a { color: var(--c-primary); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(100% - 40px, 1080px); margin-inline: auto; }
+.nb { white-space: nowrap; }
+.muted { color: var(--c-text-muted); }
+.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.skip { position: absolute; left: 16px; top: -80px; z-index: 1; padding: 12px 16px; border-radius: var(--r-md); background: var(--c-surface); }
+.skip:focus { top: 12px; }
+
+header { padding-block: 20px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; }
+.brand .icon { width: 32px; height: 32px; color: var(--c-primary); }
+
+.hero { display: grid; gap: 48px; padding-block: 32px 72px; }
+.badge {
+  display: inline-block; padding: 6px 14px; border-radius: 999px;
+  background: var(--c-primary-soft); color: var(--c-on-primary-soft); font-size: .875rem; font-weight: 600; line-height: 1.45;
+}
+h1 { margin-top: 20px; font-size: clamp(2.25rem, 1.5rem + 3.4vw, 3.75rem); line-height: 1.08; font-weight: 750; letter-spacing: -.035em; }
+.lede { margin-top: 20px; max-width: 34em; font-size: 1.1875rem; line-height: 1.55; color: var(--c-text-muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex: 1 1 100%;
+  min-height: 52px; padding: 12px 24px; border-radius: var(--r-md); border: 1.5px solid transparent;
+  font-weight: 600; line-height: 1.3; text-decoration: none;
+}
+.btn-primary { background: var(--c-primary); color: var(--c-on-primary); }
+.btn-secondary { border-color: var(--c-border-strong); color: var(--c-text); }
+.btn-secondary:hover { background: var(--c-surface-muted); }
+.btn-primary:hover { background: color-mix(in srgb, var(--c-primary) 90%, var(--c-text)); }
+.fine { margin-top: 14px; font-size: .9375rem; }
+
+/* What the circle sees: a trip where only the arrival exists. */
+.trip { padding: 24px; border: 1px solid var(--c-border); border-radius: var(--r-xl); background: var(--c-surface); align-self: center; }
+.trip h2 { font-size: 1.0625rem; line-height: 1.4; letter-spacing: -.01em; }
+.trip ol { margin-top: 20px; }
+.stop { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 16px; padding-bottom: 24px; }
+.stop:last-child { padding-bottom: 0; }
+.stop:not(:last-child)::before { content: ""; position: absolute; left: 23px; top: 26px; bottom: 0; border-left: 2px dashed var(--c-border-strong); opacity: .6; }
+.dot { justify-self: center; width: 14px; height: 14px; margin-top: 6px; border: 2px dashed var(--c-border-strong); border-radius: 50%; }
+.stop time { font-variant-numeric: tabular-nums; }
+.unseen { color: var(--c-text-muted); }
+.unseen strong { display: block; font-weight: 500; }
+.unseen span { font-size: .9375rem; }
+.mark { position: relative; display: grid; place-items: center; width: 48px; height: 48px; color: var(--c-primary); }
+.mark .icon { width: 44px; height: 44px; }
+.ring { position: absolute; inset: 2px; border: 1.5px solid var(--c-primary); border-radius: 50%; opacity: 0; }
+.ping { padding: 14px 16px; border-radius: var(--r-lg); background: var(--c-safe-soft); }
+.ping strong { display: block; color: var(--c-safe); font-size: 1.125rem; line-height: 1.35; font-weight: 650; }
+.ping span { font-size: .9375rem; }
+
+section { padding-block: 72px; }
+.band { background: var(--c-surface-muted); }
+.cards { display: grid; gap: 16px; margin-top: 32px; }
+.card { padding: 24px; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); }
+.card .icon { width: 28px; height: 28px; color: var(--c-primary); }
+.card h3 { margin-top: 16px; }
+.card p { margin-top: 8px; color: var(--c-text-muted); }
+
+.promise { display: grid; gap: 32px; }
+.promise h2 + p { margin-top: 16px; }
+.checks { display: grid; gap: 18px; }
+.checks li { display: flex; gap: 14px; }
+.checks .icon { margin-top: 2px; color: var(--c-safe); stroke-width: 2; }
+.reads { margin-top: 20px; }
+
+.steps { display: grid; gap: 20px; margin-top: 28px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr; gap: 14px; }
+.steps li::before {
+  content: counter(s); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--c-primary-soft); color: var(--c-on-primary-soft); font-size: .9375rem; font-weight: 700;
+}
+.steps p { padding-top: 2px; }
+.needs { margin-top: 28px; }
+
+footer { padding-block: 32px 48px; border-top: 1px solid var(--c-border); }
+footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; }
+footer nav { display: flex; flex-wrap: wrap; column-gap: 28px; }
+footer nav a { display: inline-flex; align-items: center; min-height: 48px; }
+
+@media (min-width: 480px) { .btn { flex: 0 1 auto; } }
+@media (min-width: 720px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 900px) {
+  .hero { grid-template-columns: 1.15fr 1fr; gap: 64px; padding-block: 56px 104px; align-items: center; }
+  section { padding-block: 96px; }
+  .promise { grid-template-columns: 1fr 1.25fr; gap: 72px; }
+  .trip { padding: 32px; }
+}
+
+/* Everything is visible without this block; motion only adds to it. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: transform 120ms var(--ease-out), background-color 180ms var(--ease-out); }
+  .btn:active { transform: scale(.97); }
+  .stop { animation: rise 400ms var(--ease-out) both; }
+  .stop:nth-child(1) { animation-delay: 150ms; }
+  .stop:nth-child(2) { animation-delay: 450ms; }
+  .stop:nth-child(3) { animation-delay: 850ms; }
+  .ring { animation: ring 2400ms var(--ease-out) 1100ms 2; }
+  .ring + .ring { animation-delay: 1900ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes ring { 0% { opacity: 0; transform: scale(1); } 10% { opacity: .35; } 100% { opacity: 0; transform: scale(1.8); } }
+}
+@media (forced-colors: active) { .btn, .ping, .badge { border: 1px solid; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <!-- MadeIt emblem, from src/components/brand/emblem.ts -->
+  <symbol id="emblem" viewBox="0 0 24 24">
+    <path d="M5.5 5.75C8 5.75 10.25 4.75 12 3.25C13.75 4.75 16 5.75 18.5 5.75V11.25C18.5 15.5 15.75 18.85 12 20.5C8.25 18.85 5.5 15.5 5.5 11.25Z"/>
+    <path d="M8.5 11.25L12 8.5L15.5 11.25"/>
+    <circle cx="12" cy="13.6" r="1.25" fill="currentColor" stroke="none"/>
+    <path d="M10.5 16.5H13.5"/>
+  </symbol>
+  <!-- App glyphs, from src/components/icons/glyphs.ts -->
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3.75 10.75 12 4l8.25 6.75"/><path d="M5.75 9.25v10a.75.75 0 0 0 .75.75h11a.75.75 0 0 0 .75-.75v-10"/><path d="M10 20v-5.25h4V20"/></symbol>
+  <symbol id="grocery" viewBox="0 0 24 24"><path d="M3.75 10h16.5l-1.55 8.3a2 2 0 0 1-1.97 1.7H7.27a2 2 0 0 1-1.97-1.7L3.75 10Z"/><path d="M8 10l3-5.5"/><path d="M16 10l-3-5.5"/><path d="M9.5 13.5v3"/><path d="M14.5 13.5v3"/></symbol>
+  <!-- Drawn to the same rules: 24 grid, 1.5 stroke, round caps -->
+  <symbol id="pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25"/><path d="M10 9.25v5.5"/><path d="M14 9.25v5.5"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.75 4.5 4.5 4.5-4.5"/><path d="M4.75 19.5h14.5"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5.5 12.75 4.25 4.25 8.75-9.5"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap">
+  <span class="brand"><svg class="icon" aria-hidden="true"><use href="#emblem"/></svg>MadeIt</span>
+</header>
+
+<main id="main">
+  <div class="hero wrap">
+    <div>
+      <p class="badge">Zero Live GPS Tracking · Beta v1.0.0</p>
+      <h1>Know they made it safe — without tracking them.</h1>
+      <p class="lede">MadeIt pings your circle when you reach a place you’ve saved, like home or work. There’s no live map, and nothing about the journey.</p>
+      <div class="actions">
+        <a class="btn btn-primary" data-release href="./releases/latest"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Download Android APK</a>
+        <a class="btn btn-secondary" href="./PRIVACY_POLICY">Privacy Policy</a>
+      </div>
+      <p class="fine muted">Free beta. Android 7.0 or newer, <span class="nb">64-bit</span> <span class="nb">(arm64-v8a).</span> <a href="#install">How to install</a></p>
+    </div>
+
+    <div class="trip">
+      <h2>What Alex’s circle sees on the way home</h2>
+      <ol>
+        <li class="stop unseen"><i class="dot" aria-hidden="true"></i><div><strong><time>18:04</time> Leaves work</strong><span>Nothing sent</span></div></li>
+        <li class="stop unseen"><i class="dot" aria-hidden="true"></i><div><strong><time>18:20</time> On the train</strong><span>Nothing sent, nothing recorded</span></div></li>
+        <li class="stop">
+          <div class="mark" aria-hidden="true"><i class="ring"></i><i class="ring"></i><svg class="icon"><use href="#emblem"/></svg></div>
+          <div class="ping"><strong>Alex arrived at Home</strong><span><time>18:42</time></span></div>
+        </li>
+      </ol>
+    </div>
+  </div>
+
+  <section class="band" aria-labelledby="features">
+    <div class="wrap">
+      <h2 id="features">Three things, done quietly</h2>
+      <div class="cards">
+        <article class="card">
+          <svg class="icon" aria-hidden="true"><use href="#home"/></svg>
+          <h3>Arrived Safe Pings</h3>
+          <p>Save a place once. When you get there, your circle hears about it, even if the app is closed.</p>
+        </article>
+        <article class="card">
+          <svg class="icon" aria-hidden="true"><use href="#grocery"/></svg>
+          <h3>Shared Errands, <span class="nb">End-to-End</span> Encrypted Places</h3>
+          <p>Add “milk” at the supermarket and whoever in your circle gets there is reminded. The spot on the map is encrypted on your phone, and only your circle’s phones can open it.</p>
+        </article>
+        <article class="card">
+          <svg class="icon" aria-hidden="true"><use href="#pause"/></svg>
+          <h3>One-Tap Pause</h3>
+          <p>One switch stops all detection and sharing at once. Turn it back on whenever you like.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="promise">
+    <div class="wrap promise">
+      <div>
+        <h2 id="promise">Our privacy promise</h2>
+        <p class="muted">We can’t lose, sell or hand over a location history, because MadeIt never makes one.</p>
+        <p class="reads muted">To deliver pings, our server does handle display names, place names like “Home”, and errand text. The <a href="./PRIVACY_POLICY">privacy policy</a> lists everything it stores.</p>
+      </div>
+      <ul class="checks">
+        <li><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span>No live tracking and no location history. Nobody can see where you are, including us.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span>Your saved places stay on your phone.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span>Places on shared errands are <span class="nb">end-to-end</span> encrypted. We store them but can’t read them.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span>Activity is kept for 7 days.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span>No email or password needed. Add an email only if you want to be able to recover your account.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span>No ads, no analytics, and we don’t sell data.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" id="install" aria-labelledby="install-title">
+    <div class="wrap promise">
+      <div>
+        <h2 id="install-title">Install it on your phone</h2>
+        <p class="muted needs">You’ll need Android 7.0 or newer, a <span class="nb">64-bit</span> phone (<span class="nb">arm64-v8a</span>, nearly all recent ones) and Google Play services, which detect arrivals.</p>
+      </div>
+      <div>
+        <ol class="steps" style="margin-top:0">
+          <li><p><a data-release href="./releases/latest">Open the latest release</a> on your phone and tap the file ending in <strong>.apk</strong> under Assets.</p></li>
+          <li><p>Android will ask whether your browser may install apps. Choose Settings, allow it, then go back. You can switch it off again afterwards.</p></li>
+          <li><p>Tap Install, open MadeIt and save your first place.</p></li>
+        </ol>
+        <p class="muted needs">It doesn’t update itself yet, so check back here for new versions.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="brand"><svg class="icon" aria-hidden="true"><use href="#emblem"/></svg>MadeIt</span>
+    <nav aria-label="Footer">
+      <a href="./PRIVACY_POLICY">Privacy Policy</a>
+      <a href="mailto:madeit.app.team@gmail.com">madeit.app.team@gmail.com</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+// On <user>.github.io/<repo>/, point downloads at that repo's latest release. Anywhere else, ./releases/latest stays.
+(function () {
+  var user = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname);
+  var repo = /^\/([\w.-]+)(\/|$)/.exec(location.pathname);
+  if (!user || !repo || /\.html$/i.test(repo[1])) return;
+  var url = 'https://github.com/' + user[1] + '/' + repo[1] + '/releases/latest';
+  document.querySelectorAll('[data-release]').forEach(function (a) { a.href = url; });
+})();
+</script>
+</body>
+</html>
